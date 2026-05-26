@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Calendar</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+body, h1, h2, h3, p, ul, li { margin: 0; padding: 0; }
+
+@import url('https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=DM+Mono:wght@400;500&display=swap');
+
+body {
+  font-family: 'DM Mono', monospace;
+  background: #f5f0e8;
+  color: #2c2416;
+  min-height: 100vh;
+  padding: 40px 24px 80px;
+}
+
+.wrap {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 28px;
+}
+
+#mlabel {
+  font-family: 'Instrument Serif', serif;
+  font-size: 36px;
+  font-weight: normal;
+  letter-spacing: -0.5px;
+  color: #2c2416;
+}
+
+.nav-btns {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.nav-btns button {
+  background: none;
+  border: 1.5px solid #b8a98a;
+  padding: 5px 13px;
+  cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: #7a6a50;
+  letter-spacing: 0.5px;
+  transition: border-color 0.15s, color 0.15s;
+}
+.nav-btns button:hover {
+  border-color: #2c2416;
+  color: #2c2416;
+}
+
+.weekdays {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  border-bottom: 1.5px solid #d4c8b0;
+  margin-bottom: 2px;
+}
+.weekday {
+  text-align: center;
+  font-size: 9px;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: #9a8a70;
+  padding: 6px 0 8px;
+}
+
+.days-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+}
+
+.day-cell {
+  min-height: 72px;
+  padding: 6px 7px 5px;
+  background: #faf7f2;
+  border: 1.5px solid transparent;
+  cursor: pointer;
+  transition: border-color 0.1s;
+  position: relative;
+}
+.day-cell:hover { border-color: #c8b898; }
+.day-cell.empty {
+  background: transparent;
+  cursor: default;
+  border-color: transparent !important;
+}
+.day-cell.selected {
+  border-color: #2c2416;
+  background: #fff;
+}
+.day-cell.today .day-num {
+  color: #c0392b;
+}
+
+.day-num {
+  font-size: 11px;
+  color: #9a8a70;
+  margin-bottom: 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+.event-pill {
+  font-size: 9px;
+  background: #ede5d4;
+  color: #5a4a30;
+  padding: 2px 5px;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border-left: 2px solid #9a7a50;
+  letter-spacing: 0.2px;
+}
+
+.panel {
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1.5px solid #d4c8b0;
+}
+
+.panel-title {
+  font-family: 'Instrument Serif', serif;
+  font-size: 20px;
+  font-style: italic;
+  color: #9a8a70;
+  margin-bottom: 16px;
+  font-weight: normal;
+}
+.panel-title.has-date {
+  color: #2c2416;
+  font-style: normal;
+}
+
+.add-row {
+  display: flex;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+.add-row input[type="text"] {
+  flex: 1;
+  border: 1.5px solid #c8b898;
+  background: #fff;
+  padding: 8px 10px;
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: #2c2416;
+  outline: none;
+}
+.add-row input[type="text"]:focus { border-color: #2c2416; }
+.add-row input[type="text"]::placeholder { color: #baa880; }
+
+#event-time {
+  width: 108px;
+  flex-shrink: 0;
+  border: 1.5px solid #c8b898;
+  background: #fff;
+  padding: 8px 8px;
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: #2c2416;
+  outline: none;
+}
+#event-time:focus { border-color: #2c2416; }
+
+.add-row button {
+  padding: 8px 16px;
+  background: #2c2416;
+  color: #f5f0e8;
+  border: none;
+  cursor: pointer;
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  transition: background 0.15s;
+}
+.add-row button:hover { background: #4a3c26; }
+
+.event-item {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid #e8dfc8;
+}
+.event-item:last-child { border-bottom: none; }
+
+.event-name {
+  font-size: 13px;
+  color: #2c2416;
+}
+.event-t {
+  font-size: 10px;
+  color: #9a8a70;
+  margin-left: 10px;
+}
+
+.del {
+  background: none;
+  border: none;
+  cursor: pointer;
+  color: #c8b898;
+  font-size: 18px;
+  line-height: 1;
+  padding: 0 4px;
+  flex-shrink: 0;
+  transition: color 0.1s;
+}
+.del:hover { color: #c0392b; }
+
+.empty-msg {
+  font-size: 11px;
+  color: #baa880;
+  font-style: italic;
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="cal-header">
+    <h2 id="mlabel"></h2>
+    <div class="nav-btns">
+      <button id="prevBtn">&#8592;</button>
+      <button id="todayBtn">today</button>
+      <button id="nextBtn">&#8594;</button>
+    </div>
+  </div>
+
+  <div class="weekdays">
+    <div class="weekday">Sun</div>
+    <div class="weekday">Mon</div>
+    <div class="weekday">Tue</div>
+    <div class="weekday">Wed</div>
+    <div class="weekday">Thu</div>
+    <div class="weekday">Fri</div>
+    <div class="weekday">Sat</div>
+  </div>
+  <div class="days-grid" id="grid"></div>
+
+  <div class="panel">
+    <div class="panel-title" id="ptitle">select a day</div>
+    <div class="add-row" id="addRow" style="display:none">
+      <input type="text" id="nameInput" placeholder="event name..." maxlength="60">
+      <input type="time" id="event-time">
+      <button onclick="addEvent()">add</button>
+    </div>
+    <div id="evList"></div>
+  </div>
+</div>
+
+<script>
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+var evData = {};
+try {
+  evData = JSON.parse(localStorage.getItem('cal_events')) || {};
+} catch(e) {}
+
+var yr, mo, sel = null;
+var t0 = new Date();
+yr = t0.getFullYear();
+mo = t0.getMonth();
+
+function save() {
+  localStorage.setItem('cal_events', JSON.stringify(evData));
+}
+
+function dateKey(y, m, d) {
+  return y + '-' + (m+1 < 10 ? '0' : '') + (m+1) + '-' + (d < 10 ? '0' : '') + d;
+}
+
+function today() {
+  var n = new Date();
+  return { y: n.getFullYear(), m: n.getMonth(), d: n.getDate() };
+}
+
+function fmt12(t) {
+  var parts = t.split(':');
+  var h = parseInt(parts[0]);
+  var min = parts[1];
+  var ampm = h >= 12 ? 'pm' : 'am';
+  h = h % 12 || 12;
+  return h + ':' + min + ampm;
+}
+
+function drawCal() {
+  var grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  document.getElementById('mlabel').textContent = MONTHS[mo] + ' ' + yr;
+
+  var td = today();
+  var firstDay = new Date(yr, mo, 1).getDay();
+  var daysInMonth = new Date(yr, mo + 1, 0).getDate();
+
+  for (var i = 0; i < firstDay; i++) {
+    var blank = document.createElement('div');
+    blank.className = 'day-cell empty';
+    grid.appendChild(blank);
+  }
+
+  for (var d = 1; d <= daysInMonth; d++) {
+    var k = dateKey(yr, mo, d);
+    var cell = document.createElement('div');
+
+    var classes = 'day-cell';
+    if (td.y === yr && td.m === mo && td.d === d) classes += ' today';
+    if (sel === k) classes += ' selected';
+    cell.className = classes;
+
+    var num = document.createElement('div');
+    num.className = 'day-num';
+    num.textContent = d;
+    cell.appendChild(num);
+
+    var evs = evData[k] || [];
+    var shown = Math.min(evs.length, 2);
+    for (var j = 0; j < shown; j++) {
+      var pill = document.createElement('div');
+      pill.className = 'event-pill';
+      pill.textContent = (evs[j].time ? fmt12(evs[j].time) + ' ' : '') + evs[j].name;
+      cell.appendChild(pill);
+    }
+    if (evs.length > 2) {
+      var more = document.createElement('div');
+      more.className = 'event-pill';
+      more.style.cssText = 'border-left-color:#c8b898; color:#9a8a70';
+      more.textContent = '+' + (evs.length - 2) + ' more';
+      cell.appendChild(more);
+    }
+
+    cell.onclick = (function(k) { return function() { sel = k; drawCal(); drawPanel(); }; })(k);
+    grid.appendChild(cell);
+  }
+}
+
+function drawPanel() {
+  var ptitle = document.getElementById('ptitle');
+  var addRow = document.getElementById('addRow');
+  var list = document.getElementById('evList');
+  list.innerHTML = '';
+
+  if (!sel) {
+    ptitle.textContent = 'select a day';
+    ptitle.className = 'panel-title';
+    addRow.style.display = 'none';
+    return;
+  }
+
+  var parts = sel.split('-');
+  var dt = new Date(+parts[0], +parts[1] - 1, +parts[2]);
+  ptitle.textContent = dt.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+  ptitle.className = 'panel-title has-date';
+  addRow.style.display = 'flex';
+
+  var evs = evData[sel] || [];
+  if (!evs.length) {
+    list.innerHTML = '<div class="empty-msg">nothing scheduled</div>';
+    return;
+  }
+
+  evs.forEach(function(ev) {
+    var row = document.createElement('div');
+    row.className = 'event-item';
+
+    var nameSpan = document.createElement('span');
+    nameSpan.className = 'event-name';
+    nameSpan.textContent = ev.name;
+    if (ev.time) {
+      var ts = document.createElement('span');
+      ts.className = 'event-t';
+      ts.textContent = fmt12(ev.time);
+      nameSpan.appendChild(ts);
+    }
+    row.appendChild(nameSpan);
+
+    var del = document.createElement('button');
+    del.className = 'del';
+    del.textContent = '×';
+    del.title = 'delete';
+    del.onclick = (function(id) { return function() { deleteEvent(sel, id); }; })(ev.id);
+    row.appendChild(del);
+
+    list.appendChild(row);
+  });
+}
+
+function addEvent() {
+  var name = document.getElementById('nameInput').value.trim();
+  var time = document.getElementById('event-time').value;
+  if (!name || !sel) return;
+
+  if (!evData[sel]) evData[sel] = [];
+  evData[sel].push({ id: Date.now(), name: name, time: time });
+  save();
+
+  document.getElementById('nameInput').value = '';
+  drawCal();
+  drawPanel();
+}
+
+function deleteEvent(k, id) {
+  evData[k] = (evData[k] || []).filter(function(e) { return e.id !== id; });
+  if (!evData[k].length) delete evData[k];
+  save();
+  drawCal();
+  drawPanel();
+}
+
+document.getElementById('prevBtn').onclick = function() {
+  mo--;
+  if (mo < 0) { mo = 11; yr--; }
+  drawCal();
+};
+document.getElementById('nextBtn').onclick = function() {
+  mo++;
+  if (mo > 11) { mo = 0; yr++; }
+  drawCal();
+};
+document.getElementById('todayBtn').onclick = function() {
+  var td = today();
+  yr = td.y; mo = td.m;
+  drawCal();
+};
+
+document.getElementById('nameInput').addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') addEvent();
+});
+
+drawCal();
+drawPanel();
+</script>
+</body>
+</html>
